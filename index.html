@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bilal Masjid Fund Ledger</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+  :root {
+    --green: #1a6b3c;
+    --green-light: #e8f5ee;
+    --green-mid: #2d9b5a;
+    --green-dark: #0f4526;
+    --gold: #c8960c;
+    --gold-light: #fff8e1;
+    --red: #c0392b;
+    --red-light: #fdecea;
+    --bg: #f4f7f5;
+    --card: #ffffff;
+    --text: #1a2e22;
+    --muted: #7a9585;
+    --border: #cde4d6;
+    --shadow: 0 4px 24px rgba(26,107,60,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, var(--green-dark) 0%, var(--green) 60%, var(--green-mid) 100%);
+    color: white;
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 220px; height: 220px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 50%;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; left: -30px;
+    width: 180px; height: 180px;
+    background: rgba(200,150,12,0.10);
+    border-radius: 50%;
+  }
+  .header-inner {
+    position: relative; z-index: 2;
+    padding: 22px 20px 18px;
+    text-align: center;
+  }
+  .header-arabic {
+    font-family: 'Amiri', serif;
+    font-size: 1.5rem;
+    color: var(--gold);
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+  .header-title {
+    font-size: 1.35rem;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+  }
+  .header-sub {
+    font-size: 0.82rem;
+    opacity: 0.82;
+    font-weight: 600;
+  }
+  .header-gold-line {
+    width: 80px;
+    height: 3px;
+    background: var(--gold);
+    border-radius: 2px;
+    margin: 10px auto 0;
+  }
+
+  /* SUMMARY CARDS */
+  .summary-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    padding: 14px 12px 0;
+  }
+  .sum-card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 12px 10px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    border-top: 4px solid var(--green);
+  }
+  .sum-card.exp { border-top-color: var(--red); }
+  .sum-card.bal { border-top-color: var(--gold); }
+  .sum-label {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .sum-amount {
+    font-size: 1.05rem;
+    font-weight: 900;
+    color: var(--green);
+  }
+  .sum-card.exp .sum-amount { color: var(--red); }
+  .sum-card.bal .sum-amount { color: var(--gold); }
+
+  /* ACCOUNT BREAKDOWN */
+  .account-breakdown {
+    margin: 12px 12px 0;
+    background: var(--card);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .acc-header {
+    background: linear-gradient(90deg, var(--green-dark), var(--green));
+    padding: 9px 14px;
+    font-weight: 900;
+    font-size: 0.88rem;
+    color: #fff;
+    letter-spacing: 0.5px;
+  }
+  .acc-block {
+    border-bottom: 2px solid var(--green-light);
+  }
+  .acc-block:last-child { border-bottom: none; }
+  .acc-block-title {
+    padding: 4px 12px;
+    font-size: 0.83rem;
+    font-weight: 900;
+    color: #fff;
+    background: linear-gradient(90deg, var(--green) 0%, var(--green-mid) 100%);
+    letter-spacing: 0.2px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    line-height: 1.3;
+  }
+  .acc-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 12px 3px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.80rem;
+    background: #fff;
+    min-height: 0;
+  }
+  .acc-row:last-child { border-bottom: none; }
+  .acc-row.acc-balance-row {
+    padding: 4px 12px 4px 14px;
+    background: linear-gradient(90deg, var(--gold-light), #fffde8);
+    border-top: 2px solid var(--gold);
+    border-bottom: none;
+  }
+  .acc-name {
+    font-weight: 800;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .acc-val { font-weight: 900; color: var(--green); font-size: 0.85rem; }
+  .acc-val.exp-val { color: var(--red); }
+  .acc-val.bal-val { color: var(--gold); font-size: 0.90rem; }
+
+  /* NAV TABS */
+  .nav-tabs {
+    display: flex;
+    gap: 0;
+    margin: 14px 12px 0;
+    background: var(--card);
+    border-radius: 12px;
+    padding: 4px;
+    box-shadow: var(--shadow);
+  }
+  .nav-tab {
+    flex: 1;
+    padding: 9px 4px;
+    border: none;
+    background: transparent;
+    border-radius: 9px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.2px;
+  }
+  .nav-tab.active {
+    background: var(--green);
+    color: white;
+    box-shadow: 0 2px 8px rgba(26,107,60,0.25);
+  }
+
+  /* SECTION */
+  .section { padding: 14px 12px 0; }
+  .section-title {
+    font-size: 1.05rem;
+    font-weight: 900;
+    color: var(--green-dark);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 2px;
+    background: var(--border);
+    border-radius: 1px;
+  }
+
+  /* FORM */
+  .form-card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+    border-left: 5px solid var(--green);
+  }
+  .form-card.exp-form { border-left-color: var(--red); }
+  .form-label {
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 5px;
+    display: block;
+  }
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--bg);
+    margin-bottom: 10px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--green);
+    background: white;
+  }
+  .form-textarea { resize: vertical; min-height: 60px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 11px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 900;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: all 0.2s;
+  }
+  .btn-green { background: var(--green); color: white; }
+  .btn-green:active { background: var(--green-dark); }
+  .btn-red { background: var(--red); color: white; }
+  .btn-red:active { opacity: 0.85; }
+  .btn-gold { background: var(--gold); color: white; }
+  .btn-outline {
+    background: transparent;
+    border: 2px solid var(--green);
+    color: var(--green);
+  }
+
+  /* TRANSACTION LIST */
+  .tx-list { margin-bottom: 80px; }
+  .tx-card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow);
+    border-left: 5px solid var(--green);
+    position: relative;
+  }
+  .tx-card.expense { border-left-color: var(--red); }
+  .tx-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 4px;
+  }
+  .tx-account {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--green);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    background: var(--green-light);
+    padding: 2px 7px;
+    border-radius: 5px;
+  }
+  .tx-card.expense .tx-account { color: var(--red); background: var(--red-light); }
+  .tx-amount {
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: var(--green);
+  }
+  .tx-card.expense .tx-amount { color: var(--red); }
+  .tx-desc {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+  .tx-meta {
+    font-size: 0.73rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .tx-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+  .tx-btn {
+    flex: 1;
+    padding: 6px;
+    border: none;
+    border-radius: 7px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .tx-btn-edit { background: var(--green-light); color: var(--green); }
+  .tx-btn-del { background: var(--red-light); color: var(--red); }
+
+  /* MODAL */
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10,30,15,0.55);
+    z-index: 100;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 22px 22px 0 0;
+    padding: 20px 16px 30px;
+    width: 100%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .modal-title {
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: var(--green-dark);
+    margin-bottom: 14px;
+    text-align: center;
+  }
+
+  /* TOOLS */
+  .tools-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 12px 80px;
+  }
+  .tool-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card);
+    border: none;
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: var(--text);
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    text-align: left;
+    width: 100%;
+  }
+  .tool-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+  }
+
+  /* FILTER BAR */
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .filter-chip {
+    white-space: nowrap;
+    padding: 6px 13px;
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 800;
+    background: white;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .filter-chip.active {
+    border-color: var(--green);
+    background: var(--green);
+    color: white;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+  .empty-state .big { font-size: 2.5rem; margin-bottom: 8px; }
+  .empty-state p { font-weight: 700; font-size: 0.9rem; }
+
+  /* NOTIFICATION */
+  .notif {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--green);
+    color: white;
+    padding: 10px 22px;
+    border-radius: 30px;
+    font-weight: 800;
+    font-size: 0.85rem;
+    z-index: 999;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    display: none;
+    animation: fadeInOut 2.5s forwards;
+  }
+  @keyframes fadeInOut {
+    0% { opacity: 0; top: -20px; }
+    15% { opacity: 1; top: 20px; }
+    80% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  .hidden { display: none !important; }
+  .mb10 { margin-bottom: 10px; }
+
+  /* ACCOUNT MULTI-SELECT CHECKBOXES */
+  .acc-check-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--bg);
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .acc-check-label.selected {
+    border-color: var(--green);
+    background: var(--green-light);
+    color: var(--green-dark);
+  }
+  .acc-check-box {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 2px solid var(--border);
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 900;
+    color: white;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .acc-check-label.selected .acc-check-box {
+    background: var(--green);
+    border-color: var(--green);
+  }
+  
+  /* PRINT / PDF Styles */
+  @media print {
+    body { background: white; }
+    .header, .summary-bar, .account-breakdown, .nav-tabs, .section, .tools-section { display: block !important; }
+    .nav-tabs, .tools-section { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif"></div>
+
+<!-- CLOUD SYNC STATUS BAR -->
+<div id="syncStatus" style="display:none;position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:#1a6b3c;color:white;padding:7px 18px;border-radius:20px;font-family:'Nunito',sans-serif;font-weight:800;font-size:0.78rem;z-index:998;box-shadow:0 2px 12px rgba(0,0,0,0.18);white-space:nowrap;"></div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <div class="header-arabic">مسجد فنڈ تفصیل</div>
+    <div class="header-title">BILAL MASJID FUND LEDGER</div>
+    <div class="header-sub">بلال مسجد درکالی شیر شاہی ڈھوک پیراں داد</div>
+    <div class="header-gold-line"></div>
+  </div>
+</div>
+
+<!-- SUMMARY CARDS -->
+<div class="summary-bar">
+  <div class="sum-card">
+    <div class="sum-label">Total Income</div>
+    <div class="sum-amount" id="sumIncome">Rs 0</div>
+  </div>
+  <div class="sum-card exp">
+    <div class="sum-label">Expenditure</div>
+    <div class="sum-amount" id="sumExp">Rs 0</div>
+  </div>
+  <div class="sum-card bal">
+    <div class="sum-label">Balance</div>
+    <div class="sum-amount" id="sumBal">Rs 0</div>
+  </div>
+</div>
+
+<!-- ACCOUNT BREAKDOWN -->
+<div class="account-breakdown">
+  <div class="acc-header">📊 Account-wise Summary</div>
+
+  <div class="acc-block">
+    <div class="acc-block-title">🏦 UBL Joint Account</div>
+    <div class="acc-row"><span class="acc-name">💰 Total Income</span><span class="acc-val" id="incUBL">Rs 0</span></div>
+    <div class="acc-row"><span class="acc-name">📤 Expenditure</span><span class="acc-val exp-val" id="expUBL">Rs 0</span></div>
+    <div class="acc-row acc-balance-row"><span class="acc-name" style="font-weight:900;color:var(--gold);">⚖️ Balance</span><span class="acc-val bal-val" id="balUBL">Rs 0</span></div>
+  </div>
+
+  <div class="acc-block">
+    <div class="acc-block-title">💵 General Fund Cash (Amir Bhatti)</div>
+    <div class="acc-row"><span class="acc-name">💰 Total Income</span><span class="acc-val" id="incCash">Rs 0</span></div>
+    <div class="acc-row"><span class="acc-name">📤 Expenditure</span><span class="acc-val exp-val" id="expCash">Rs 0</span></div>
+    <div class="acc-row acc-balance-row"><span class="acc-name" style="font-weight:900;color:var(--gold);">⚖️ Balance</span><span class="acc-val bal-val" id="balCash">Rs 0</span></div>
+  </div>
+
+  <div class="acc-block">
+    <div class="acc-block-title">🏦 Bank Account (Hafiz Asif)</div>
+    <div class="acc-row"><span class="acc-name">💰 Total Income</span><span class="acc-val" id="incHafizBank">Rs 0</span></div>
+    <div class="acc-row"><span class="acc-name">📤 Expenditure</span><span class="acc-val exp-val" id="expHafizBank">Rs 0</span></div>
+    <div class="acc-row acc-balance-row"><span class="acc-name" style="font-weight:900;color:var(--gold);">⚖️ Balance</span><span class="acc-val bal-val" id="balHafizBank">Rs 0</span></div>
+  </div>
+
+  <div class="acc-block">
+    <div class="acc-block-title">📁 Other</div>
+    <div class="acc-row"><span class="acc-name">💰 Total Income</span><span class="acc-val" id="incOther">Rs 0</span></div>
+    <div class="acc-row"><span class="acc-name">📤 Expenditure</span><span class="acc-val exp-val" id="expOther">Rs 0</span></div>
+    <div class="acc-row acc-balance-row"><span class="acc-name" style="font-weight:900;color:var(--gold);">⚖️ Balance</span><span class="acc-val bal-val" id="balOther">Rs 0</span></div>
+  </div>
+</div>
+
+<!-- NAV TABS -->
+<div class="nav-tabs">
+  <button class="nav-tab active" onclick="showTab('income')">💰 Income</button>
+  <button class="nav-tab" onclick="showTab('expense')">📤 Expense</button>
+  <button class="nav-tab" onclick="showTab('ledger')">📋 Ledger</button>
+  <button class="nav-tab" onclick="showTab('search')">🔍 Search</button>
+  <button class="nav-tab" onclick="showTab('tools')">⚙️ Tools</button>
+</div>
+
+<!-- ===== INCOME TAB ===== -->
+<div id="tab-income" class="section">
+  <div class="section-title">Add Income</div>
+  <div class="form-card">
+    <label class="form-label">Account Head</label>
+    <select class="form-select" id="incAccount">
+      <option value="UBL Joint Account">UBL Joint Account</option>
+      <option value="General Fund Cash (Amir Bhatti)">General Fund Cash (Amir Bhatti)</option>
+      <option value="Bank Account (Hafiz Asif)">Bank Account (Hafiz Asif)</option>
+      <option value="Other">Other</option>
+    </select>
+
+    <label class="form-label">Amount (Rs)</label>
+    <input class="form-input" type="number" id="incAmount" placeholder="e.g. 5000" min="0">
+
+    <label class="form-label">Donor's Name</label>
+    <input class="form-input" type="text" id="incDonor" placeholder="Enter donor's name">
+
+    <label class="form-label">Description / Remarks</label>
+    <input class="form-input" type="text" id="incDesc" placeholder="Optional remarks">
+
+    <div class="form-row">
+      <div>
+        <label class="form-label">Date</label>
+        <input class="form-input" type="date" id="incDate">
+      </div>
+      <div>
+        <label class="form-label">Reference No.</label>
+        <input class="form-input" type="text" id="incRef" placeholder="Optional">
+      </div>
+    </div>
+
+    <button class="btn btn-green" onclick="addIncome()">✅ Add Income</button>
+  </div>
+
+  <!-- Recent Income -->
+  <div class="section-title" style="margin-top:8px">Recent Income</div>
+  <div class="filter-bar" id="incomeFilter">
+    <button class="filter-chip active" onclick="filterTx('income','all',this)">All</button>
+    <button class="filter-chip" onclick="filterTx('income','UBL Joint Account',this)">UBL</button>
+    <button class="filter-chip" onclick="filterTx('income','General Fund Cash (Amir Bhatti)',this)">Amir Bhatti</button>
+    <button class="filter-chip" onclick="filterTx('income','Bank Account (Hafiz Asif)',this)">Hafiz Bank</button>
+    <button class="filter-chip" onclick="filterTx('income','Other',this)">Other</button>
+  </div>
+  <div class="tx-list" id="incomeList"></div>
+</div>
+
+<!-- ===== EXPENSE TAB ===== -->
+<div id="tab-expense" class="section hidden">
+  <div class="section-title">Add Expenditure</div>
+  <div class="form-card exp-form">
+    <label class="form-label">Account / Paid From</label>
+    <select class="form-select" id="expAccount">
+      <option value="UBL Joint Account">UBL Joint Account</option>
+      <option value="General Fund Cash (Amir Bhatti)">General Fund Cash (Amir Bhatti)</option>
+      <option value="Bank Account (Hafiz Asif)">Bank Account (Hafiz Asif)</option>
+      <option value="Other">Other</option>
+    </select>
+
+    <label class="form-label">Category</label>
+    <select class="form-select" id="expCategory">
+      <option value="Construction / Renovation">Construction / Renovation</option>
+      <option value="Electricity Bill">Electricity Bill</option>
+      <option value="Cleaning / Maintenance">Cleaning / Maintenance</option>
+      <option value="Imam Salary">Imam Salary</option>
+      <option value="Muazzin Salary">Muazzin Salary</option>
+      <option value="Water Bill">Water Bill</option>
+      <option value="Furniture / Equipment">Furniture / Equipment</option>
+      <option value="Stationery">Stationery</option>
+      <option value="Other">Other</option>
+    </select>
+
+    <label class="form-label">Amount (Rs)</label>
+    <input class="form-input" type="number" id="expAmount" placeholder="e.g. 2500" min="0">
+
+    <label class="form-label">Description</label>
+    <input class="form-input" type="text" id="expDesc" placeholder="Brief description of expenditure">
+
+    <label class="form-label">Paid To / Vendor</label>
+    <input class="form-input" type="text" id="expVendor" placeholder="Person or vendor name">
+
+    <div class="form-row">
+      <div>
+        <label class="form-label">Date</label>
+        <input class="form-input" type="date" id="expDate">
+      </div>
+      <div>
+        <label class="form-label">Voucher No.</label>
+        <input class="form-input" type="text" id="expRef" placeholder="Optional">
+      </div>
+    </div>
+
+    <button class="btn btn-red" onclick="addExpense()">📤 Add Expenditure</button>
+  </div>
+
+  <!-- Recent Expenses -->
+  <div class="section-title" style="margin-top:8px">Recent Expenditures</div>
+  <div class="filter-bar">
+    <button class="filter-chip active" onclick="filterTx('expense','all',this)">All</button>
+    <button class="filter-chip" onclick="filterTx('expense','UBL Joint Account',this)">UBL</button>
+    <button class="filter-chip" onclick="filterTx('expense','General Fund Cash (Amir Bhatti)',this)">Amir Bhatti</button>
+    <button class="filter-chip" onclick="filterTx('expense','Bank Account (Hafiz Asif)',this)">Bank (Asif)</button>
+    <button class="filter-chip" onclick="filterTx('expense','Other',this)">Other</button>
+  </div>
+  <div class="tx-list" id="expenseList"></div>
+</div>
+
+<!-- ===== LEDGER TAB ===== -->
+<div id="tab-ledger" class="section hidden">
+  <div class="section-title">Full Ledger</div>
+  <div class="filter-bar">
+    <button class="filter-chip active" onclick="filterLedger('all',this)">All</button>
+    <button class="filter-chip" onclick="filterLedger('income',this)">Income Only</button>
+    <button class="filter-chip" onclick="filterLedger('expense',this)">Expense Only</button>
+  </div>
+  <div class="tx-list" id="ledgerList"></div>
+</div>
+
+<!-- ===== SEARCH TAB ===== -->
+<div id="tab-search" class="section hidden">
+  <div class="section-title">🔍 Search Records</div>
+
+  <!-- Search Box -->
+  <div class="form-card" style="border-left:5px solid #1a6b3c;">
+    <div style="position:relative;">
+      <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:1.1rem;pointer-events:none;">🔍</span>
+      <input class="form-input" type="text" id="searchQuery"
+        placeholder="Search by name, amount, description, account..."
+        oninput="runSearch()"
+        style="padding-left:40px;font-size:1rem;font-weight:700;border:2px solid var(--green);border-radius:12px;">
+    </div>
+
+    <!-- Filters Row -->
+    <div class="form-row" style="margin-top:10px;margin-bottom:0;">
+      <div>
+        <label class="form-label">Type</label>
+        <select class="form-select" id="searchType" onchange="runSearch()" style="margin-bottom:0;">
+          <option value="all">All (Income + Expense)</option>
+          <option value="income">💰 Income Only</option>
+          <option value="expense">📤 Expense Only</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Account</label>
+        <select class="form-select" id="searchAccount" onchange="runSearch()" style="margin-bottom:0;">
+          <option value="all">All Accounts</option>
+          <option value="UBL Joint Account">UBL Joint Account</option>
+          <option value="General Fund Cash (Amir Bhatti)">Amir Bhatti</option>
+          <option value="Bank Account (Hafiz Asif)">Hafiz Asif</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row" style="margin-top:8px;margin-bottom:0;">
+      <div>
+        <label class="form-label">From Date</label>
+        <input class="form-input" type="date" id="searchFrom" onchange="runSearch()" style="margin-bottom:0;">
+      </div>
+      <div>
+        <label class="form-label">To Date</label>
+        <input class="form-input" type="date" id="searchTo" onchange="runSearch()" style="margin-bottom:0;">
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <button class="btn btn-green" onclick="runSearch()" style="flex:1;padding:10px;">🔍 Search</button>
+      <button class="btn" onclick="clearSearch()" style="flex:0 0 auto;padding:10px 16px;background:var(--border);color:var(--text);border-radius:10px;font-weight:800;border:none;cursor:pointer;">✕ Clear</button>
+    </div>
+  </div>
+
+  <!-- Results Summary -->
+  <div id="searchSummary" style="display:none;margin:8px 0;">
+    <div style="background:var(--green-light);border-radius:12px;padding:12px 14px;border-left:4px solid var(--green);">
+      <div style="font-weight:900;color:var(--green-dark);font-size:0.85rem;" id="searchSummaryText"></div>
+      <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;">
+        <div style="background:white;border-radius:8px;padding:6px 12px;font-size:0.78rem;font-weight:800;color:var(--green);">
+          💰 Income: <span id="searchTotalInc" style="color:var(--green-dark);">Rs 0</span>
+        </div>
+        <div style="background:white;border-radius:8px;padding:6px 12px;font-size:0.78rem;font-weight:800;color:var(--red);">
+          📤 Expense: <span id="searchTotalExp" style="color:#c0392b;">Rs 0</span>
+        </div>
+        <div style="background:white;border-radius:8px;padding:6px 12px;font-size:0.78rem;font-weight:800;color:var(--gold);">
+          ⚖️ Net: <span id="searchNet" style="color:var(--green-dark);">Rs 0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results List -->
+  <div id="searchResults" style="margin-top:4px;"></div>
+</div>
+
+<!-- ===== TOOLS TAB ===== -->
+<div id="tab-tools" class="hidden">
+  <div class="tools-section">
+    <div style="background:var(--green-light);border-radius:14px;padding:14px;margin-bottom:4px;text-align:center;">
+      <div style="font-weight:900;color:var(--green-dark);font-size:0.95rem;margin-bottom:4px;">📅 Statement Period</div>
+      <div class="form-row" style="margin-bottom:8px;">
+        <div><label class="form-label">From Date</label><input class="form-input" type="date" id="stmtFrom" style="margin-bottom:0"></div>
+        <div><label class="form-label">To Date</label><input class="form-input" type="date" id="stmtTo" style="margin-bottom:0"></div>
+      </div>
+      <small style="color:var(--muted);font-weight:700;font-size:0.73rem;">Leave blank for all records</small>
+    </div>
+
+    <div style="background:var(--card);border-radius:14px;padding:14px;box-shadow:var(--shadow);border-left:5px solid var(--red);">
+      <div style="font-weight:900;color:#c0392b;font-size:0.85rem;margin-bottom:10px;">📄 Bank Statement PDF — Select Accounts</div>
+      <label class="form-label" style="margin-bottom:6px;">Choose one or more accounts:</label>
+
+      <!-- Checkbox multi-select -->
+      <div id="accCheckboxes" style="display:flex;flex-direction:column;gap:7px;margin-bottom:12px;">
+        <label class="acc-check-label" onclick="toggleAccCheck(this,'__all__')">
+          <span class="acc-check-box" id="chk__all__">✓</span>
+          <span>🗂️ All Accounts (Date-wise Combined)</span>
+        </label>
+        <label class="acc-check-label" onclick="toggleAccCheck(this,'UBL Joint Account')">
+          <span class="acc-check-box" id="chkUBL Joint Account"></span>
+          <span>🏦 UBL Joint Account</span>
+        </label>
+        <label class="acc-check-label" onclick="toggleAccCheck(this,'General Fund Cash (Amir Bhatti)')">
+          <span class="acc-check-box" id="chkGeneral Fund Cash (Amir Bhatti)"></span>
+          <span>💵 General Fund Cash (Amir Bhatti)</span>
+        </label>
+        <label class="acc-check-label" onclick="toggleAccCheck(this,'Bank Account (Hafiz Asif)')">
+          <span class="acc-check-box" id="chkBank Account (Hafiz Asif)"></span>
+          <span>🏦 Bank Account (Hafiz Asif)</span>
+        </label>
+        <label class="acc-check-label" onclick="toggleAccCheck(this,'Other')">
+          <span class="acc-check-box" id="chkOther"></span>
+          <span>📁 Other</span>
+        </label>
+      </div>
+
+      <div id="accSelectionHint" style="font-size:0.72rem;color:var(--muted);font-weight:700;margin-bottom:10px;text-align:center;">
+        ✅ All Accounts selected
+      </div>
+
+      <button class="btn btn-red" onclick="exportPDF()" style="font-size:0.88rem;padding:10px;">📄 Export Statement PDF</button>
+    </div>
+
+    <button class="tool-btn" onclick="exportJSON()">
+      <div class="tool-icon" style="background:var(--green-light);color:var(--green);">💾</div>
+      <div><div style="font-size:0.9rem;font-weight:900;">Export Data (Backup)</div><div style="font-size:0.75rem;font-weight:600;color:var(--muted);">Save JSON file for Google Drive / transfer</div></div>
+    </button>
+
+    <button class="tool-btn" onclick="document.getElementById('importFile').click()">
+      <div class="tool-icon" style="background:var(--gold-light);color:var(--gold);">📥</div>
+      <div><div style="font-size:0.9rem;font-weight:900;">Import Data</div><div style="font-size:0.75rem;font-weight:600;color:var(--muted);">Load backup from another device</div></div>
+    </button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+
+    <button class="tool-btn" onclick="exportIncomeCSV()">
+      <div class="tool-icon" style="background:#e8f0fe;color:#1967d2;">📊</div>
+      <div><div style="font-size:0.9rem;font-weight:900;">Export Income CSV</div><div style="font-size:0.75rem;font-weight:600;color:var(--muted);">Open in Excel / Google Sheets</div></div>
+    </button>
+
+    <button class="tool-btn" onclick="exportExpenseCSV()">
+      <div class="tool-icon" style="background:#fff3e0;color:#e65100;">📊</div>
+      <div><div style="font-size:0.9rem;font-weight:900;">Export Expense CSV</div><div style="font-size:0.75rem;font-weight:600;color:var(--muted);">Open in Excel / Google Sheets</div></div>
+    </button>
+
+    <button class="tool-btn" onclick="clearAllData()" style="border: 2px solid var(--red-light);">
+      <div class="tool-icon" style="background:var(--red-light);color:var(--red);">🗑️</div>
+      <div><div style="font-size:0.9rem;font-weight:900;color:var(--red);">Clear All Data</div><div style="font-size:0.75rem;font-weight:600;color:var(--muted);">Warning: Cannot be undone</div></div>
+    </button>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <div class="modal-title" id="editModalTitle">Edit Transaction</div>
+    <input type="hidden" id="editId">
+    <input type="hidden" id="editType">
+
+    <div id="editIncomeFields">
+      <label class="form-label">Account Head</label>
+      <select class="form-select" id="editIncAccount">
+        <option value="UBL Joint Account">UBL Joint Account</option>
+        <option value="General Fund Cash (Amir Bhatti)">General Fund Cash (Amir Bhatti)</option>
+        <option value="Bank Account (Hafiz Asif)">Bank Account (Hafiz Asif)</option>
+        <option value="Other">Other</option>
+      </select>
+      <label class="form-label">Donor's Name</label>
+      <input class="form-input" type="text" id="editDonor" placeholder="Donor's name">
+    </div>
+
+    <div id="editExpenseFields" class="hidden">
+      <label class="form-label">Account / Paid From</label>
+      <select class="form-select" id="editExpAccount">
+        <option value="UBL Joint Account">UBL Joint Account</option>
+        <option value="General Fund Cash (Amir Bhatti)">General Fund Cash (Amir Bhatti)</option>
+          <option value="Bank Account (Hafiz Asif)">Bank Account (Hafiz Asif)</option>
+        <option value="Other">Other</option>
+      </select>
+      <label class="form-label">Category</label>
+      <select class="form-select" id="editExpCategory">
+        <option>Construction / Renovation</option>
+        <option>Electricity Bill</option>
+        <option>Cleaning / Maintenance</option>
+        <option>Imam Salary</option>
+        <option>Muazzin Salary</option>
+        <option>Water Bill</option>
+        <option>Furniture / Equipment</option>
+        <option>Stationery</option>
+        <option>Other</option>
+      </select>
+      <label class="form-label">Paid To / Vendor</label>
+      <input class="form-input" type="text" id="editVendor" placeholder="Vendor name">
+    </div>
+
+    <label class="form-label">Amount (Rs)</label>
+    <input class="form-input" type="number" id="editAmount" placeholder="Amount">
+    <label class="form-label">Description</label>
+    <input class="form-input" type="text" id="editDesc" placeholder="Description">
+    <div class="form-row">
+      <div>
+        <label class="form-label">Date</label>
+        <input class="form-input" type="date" id="editDate">
+      </div>
+      <div>
+        <label class="form-label">Reference</label>
+        <input class="form-input" type="text" id="editRef">
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-green" onclick="saveEdit()">💾 Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ DATA ============
+let data = { income: [], expense: [] };
+let currentIncomeFilter = 'all';
+let currentExpFilter = 'all';
+let currentLedgerFilter = 'all';
+
+// ---- JSONBin Cloud Config ----
+const JSONBIN_BIN_ID   = '6a22e72ef5f4af5e29be6e51';
+const JSONBIN_X_MASTER = '$2a$10$LqjUGO0Ukesjk0pHBc.WPu5riSjEnwe4rqg/XDx3iLbyL9qW/8QOe';
+const JSONBIN_URL      = `https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`;
+
+let isSyncing = false;
+
+function showSyncStatus(msg, color) {
+  let el = document.getElementById('syncStatus');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.background = color || '#1a6b3c';
+  el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = 'none'; }, 3500);
+}
+
+async function loadData() {
+  // First load from localStorage (instant startup)
+  try {
+    const cached = localStorage.getItem('masjid_fund_data');
+    if (cached) data = JSON.parse(cached);
+  } catch(e) { data = { income: [], expense: [] }; }
+
+  // Render from local cache immediately (so screen is not blank)
+  updateSummary();
+  renderIncome(); renderExpense(); renderLedger();
+
+  // Then fetch latest from JSONBin cloud
+  try {
+    showSyncStatus('☁️ Cloud se data load ho raha hai...', '#1a6b3c');
+    const res = await fetch(JSONBIN_URL + '/latest', {
+      headers: {
+        'X-Master-Key': JSONBIN_X_MASTER
+      }
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    const cloud = json.record;
+    if (cloud && (cloud.income || cloud.expense)) {
+      data = { income: cloud.income || [], expense: cloud.expense || [] };
+      localStorage.setItem('masjid_fund_data', JSON.stringify(data));
+      showSyncStatus('✅ Cloud sync ho gaya!', '#1a6b3c');
+    } else {
+      showSyncStatus('📦 Cloud empty — local data use ho raha hai', '#b8860b');
+    }
+  } catch(e) {
+    showSyncStatus('⚠️ Cloud unavailable — offline mode', '#c0392b');
+    console.warn('JSONBin load error:', e);
+  }
+
+  // Re-render after cloud load
+  updateSummary();
+  renderIncome();
+  renderExpense();
+  renderLedger();
+}
+
+async function saveData() {
+  // Always save locally first
+  localStorage.setItem('masjid_fund_data', JSON.stringify(data));
+
+  // Then sync to JSONBin
+  if (isSyncing) return;
+  isSyncing = true;
+  try {
+    showSyncStatus('☁️ Cloud mein save ho raha hai...', '#1a6b3c');
+    const res = await fetch(JSONBIN_URL, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Master-Key': JSONBIN_X_MASTER
+      },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    showSyncStatus('✅ Cloud mein save ho gaya!', '#1a6b3c');
+  } catch(e) {
+    showSyncStatus('⚠️ Cloud save fail — sirf local saved', '#c0392b');
+    console.warn('JSONBin save error:', e);
+  } finally {
+    isSyncing = false;
+  }
+}
+function genId() { return Date.now().toString(36) + Math.random().toString(36).substr(2,5); }
+function today() { return new Date().toISOString().split('T')[0]; }
+function fmtDate(d) {
+  if (!d) return '';
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+}
+function fmt(n) { return 'Rs ' + Number(n||0).toLocaleString('en-PK'); }
+
+// ============ SUMMARY ============
+function updateSummary() {
+  const totalInc = data.income.reduce((s,t) => s + Number(t.amount), 0);
+  const totalExp = data.expense.reduce((s,t) => s + Number(t.amount), 0);
+  const bal = totalInc - totalExp;
+
+  document.getElementById('sumIncome').textContent = fmt(totalInc);
+  document.getElementById('sumExp').textContent = fmt(totalExp);
+  document.getElementById('sumBal').textContent = fmt(bal);
+
+  const accInc = {
+    'UBL Joint Account': 0,
+    'General Fund Cash (Amir Bhatti)': 0,
+    'Bank Account (Hafiz Asif)': 0,
+    'Other': 0
+  };
+  const accExp = {
+    'UBL Joint Account': 0,
+    'General Fund Cash (Amir Bhatti)': 0,
+    'Bank Account (Hafiz Asif)': 0,
+    'Other': 0
+  };
+
+  data.income.forEach(t => {
+    if (accInc[t.account] !== undefined) accInc[t.account] += Number(t.amount);
+    else accInc['Other'] += Number(t.amount);
+  });
+  data.expense.forEach(t => {
+    if (accExp[t.account] !== undefined) accExp[t.account] += Number(t.amount);
+    else accExp['Other'] += Number(t.amount);
+  });
+
+  // UBL
+  document.getElementById('incUBL').textContent = fmt(accInc['UBL Joint Account']);
+  document.getElementById('expUBL').textContent = fmt(accExp['UBL Joint Account']);
+  document.getElementById('balUBL').textContent = fmt(accInc['UBL Joint Account'] - accExp['UBL Joint Account']);
+  // Cash
+  document.getElementById('incCash').textContent = fmt(accInc['General Fund Cash (Amir Bhatti)']);
+  document.getElementById('expCash').textContent = fmt(accExp['General Fund Cash (Amir Bhatti)']);
+  document.getElementById('balCash').textContent = fmt(accInc['General Fund Cash (Amir Bhatti)'] - accExp['General Fund Cash (Amir Bhatti)']);
+  // Hafiz Asif Bank
+  document.getElementById('incHafizBank').textContent = fmt(accInc['Bank Account (Hafiz Asif)']);
+  document.getElementById('expHafizBank').textContent = fmt(accExp['Bank Account (Hafiz Asif)']);
+  document.getElementById('balHafizBank').textContent = fmt(accInc['Bank Account (Hafiz Asif)'] - accExp['Bank Account (Hafiz Asif)']);
+  // Other
+  document.getElementById('incOther').textContent = fmt(accInc['Other']);
+  document.getElementById('expOther').textContent = fmt(accExp['Other']);
+  document.getElementById('balOther').textContent = fmt(accInc['Other'] - accExp['Other']);
+}
+
+// ============ TABS ============
+function showTab(tab) {
+  ['income','expense','ledger','search','tools'].forEach(t => {
+    document.getElementById('tab-'+t).classList.toggle('hidden', t !== tab);
+  });
+  document.querySelectorAll('.nav-tab').forEach((el,i) => {
+    el.classList.toggle('active', ['income','expense','ledger','search','tools'][i] === tab);
+  });
+  if (tab === 'income') renderIncome();
+  if (tab === 'expense') renderExpense();
+  if (tab === 'ledger') renderLedger();
+  if (tab === 'search') {
+    const q = document.getElementById('searchQuery').value;
+    if (!q) clearSearch();
+  }
+}
+
+// ============ ADD INCOME ============
+function addIncome() {
+  const amount = parseFloat(document.getElementById('incAmount').value);
+  if (!amount || amount <= 0) { notify('Please enter a valid amount', true); return; }
+  const donor = document.getElementById('incDonor').value.trim();
+  if (!donor) { notify('Please enter donor name', true); return; }
+
+  const tx = {
+    id: genId(),
+    account: document.getElementById('incAccount').value,
+    amount: amount,
+    donor: donor,
+    desc: document.getElementById('incDesc').value.trim(),
+    date: document.getElementById('incDate').value || today(),
+    ref: document.getElementById('incRef').value.trim(),
+    createdAt: Date.now()
+  };
+  data.income.unshift(tx);
+  saveData();
+  updateSummary();
+  renderIncome();
+  // Clear
+  document.getElementById('incAmount').value = '';
+  document.getElementById('incDonor').value = '';
+  document.getElementById('incDesc').value = '';
+  document.getElementById('incRef').value = '';
+  document.getElementById('incDate').value = '';
+  notify('✅ Income added successfully!');
+}
+
+// ============ ADD EXPENSE ============
+function addExpense() {
+  const amount = parseFloat(document.getElementById('expAmount').value);
+  if (!amount || amount <= 0) { notify('Please enter a valid amount', true); return; }
+
+  const tx = {
+    id: genId(),
+    account: document.getElementById('expAccount').value,
+    category: document.getElementById('expCategory').value,
+    amount: amount,
+    desc: document.getElementById('expDesc').value.trim(),
+    vendor: document.getElementById('expVendor').value.trim(),
+    date: document.getElementById('expDate').value || today(),
+    ref: document.getElementById('expRef').value.trim(),
+    createdAt: Date.now()
+  };
+  data.expense.unshift(tx);
+  saveData();
+  updateSummary();
+  renderExpense();
+  document.getElementById('expAmount').value = '';
+  document.getElementById('expDesc').value = '';
+  document.getElementById('expVendor').value = '';
+  document.getElementById('expRef').value = '';
+  document.getElementById('expDate').value = '';
+  notify('✅ Expenditure added successfully!');
+}
+
+// ============ RENDER ============
+function renderIncome(filter) {
+  if (filter !== undefined) currentIncomeFilter = filter;
+  const list = document.getElementById('incomeList');
+  let items = [...data.income];
+  if (currentIncomeFilter !== 'all') items = items.filter(t => t.account === currentIncomeFilter);
+  if (!items.length) { list.innerHTML = emptyState('No income records found'); return; }
+  list.innerHTML = items.map(t => incomeCard(t)).join('');
+}
+
+function renderExpense(filter) {
+  if (filter !== undefined) currentExpFilter = filter;
+  const list = document.getElementById('expenseList');
+  let items = [...data.expense];
+  if (currentExpFilter !== 'all') items = items.filter(t => t.account === currentExpFilter);
+  if (!items.length) { list.innerHTML = emptyState('No expenditure records found'); return; }
+  list.innerHTML = items.map(t => expenseCard(t)).join('');
+}
+
+function renderLedger(filter) {
+  if (filter !== undefined) currentLedgerFilter = filter;
+  const list = document.getElementById('ledgerList');
+  let items = [];
+  if (currentLedgerFilter !== 'expense') data.income.forEach(t => items.push({...t, type:'income'}));
+  if (currentLedgerFilter !== 'income') data.expense.forEach(t => items.push({...t, type:'expense'}));
+  items.sort((a,b) => new Date(b.date) - new Date(a.date) || b.createdAt - a.createdAt);
+  if (!items.length) { list.innerHTML = emptyState('No records found'); return; }
+  list.innerHTML = items.map(t => t.type === 'income' ? incomeCard(t) : expenseCard(t)).join('');
+}
+
+function incomeCard(t) {
+  return `<div class="tx-card">
+    <div class="tx-top">
+      <span class="tx-account">💰 ${t.account}</span>
+      <span class="tx-amount">${fmt(t.amount)}</span>
+    </div>
+    <div class="tx-desc">${t.donor ? '👤 ' + t.donor : ''} ${t.desc ? '— ' + t.desc : ''}</div>
+    <div class="tx-meta">📅 ${fmtDate(t.date)}${t.ref ? ' &nbsp;|&nbsp; Ref: ' + t.ref : ''}</div>
+    <div class="tx-actions">
+      <button class="tx-btn tx-btn-edit" onclick="openEdit('income','${t.id}')">✏️ Edit</button>
+      <button class="tx-btn tx-btn-del" onclick="deleteTx('income','${t.id}')">🗑️ Delete</button>
+    </div>
+  </div>`;
+}
+
+function expenseCard(t) {
+  return `<div class="tx-card expense">
+    <div class="tx-top">
+      <span class="tx-account">📤 ${t.account}</span>
+      <span class="tx-amount">${fmt(t.amount)}</span>
+    </div>
+    <div class="tx-desc"><strong>${t.category || ''}</strong>${t.desc ? ' — ' + t.desc : ''}${t.vendor ? ' | To: ' + t.vendor : ''}</div>
+    <div class="tx-meta">📅 ${fmtDate(t.date)}${t.ref ? ' &nbsp;|&nbsp; Voucher: ' + t.ref : ''}</div>
+    <div class="tx-actions">
+      <button class="tx-btn tx-btn-edit" onclick="openEdit('expense','${t.id}')">✏️ Edit</button>
+      <button class="tx-btn tx-btn-del" onclick="deleteTx('expense','${t.id}')">🗑️ Delete</button>
+    </div>
+  </div>`;
+}
+
+function emptyState(msg) {
+  return `<div class="empty-state"><div class="big">📂</div><p>${msg}</p></div>`;
+}
+
+// ============ FILTER ============
+function filterTx(type, val, el) {
+  el.closest('.filter-bar').querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  if (type === 'income') renderIncome(val);
+  else renderExpense(val);
+}
+function filterLedger(val, el) {
+  document.querySelectorAll('#tab-ledger .filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderLedger(val);
+}
+
+// ============ DELETE ============
+function deleteTx(type, id) {
+  if (!confirm('Delete this transaction? This cannot be undone.')) return;
+  data[type] = data[type].filter(t => t.id !== id);
+  saveData();
+  updateSummary();
+  renderIncome(); renderExpense(); renderLedger();
+  notify('Transaction deleted');
+}
+
+// ============ EDIT ============
+function openEdit(type, id) {
+  const tx = data[type].find(t => t.id === id);
+  if (!tx) return;
+  document.getElementById('editId').value = id;
+  document.getElementById('editType').value = type;
+  document.getElementById('editAmount').value = tx.amount;
+  document.getElementById('editDesc').value = tx.desc || '';
+  document.getElementById('editDate').value = tx.date || '';
+  document.getElementById('editRef').value = tx.ref || '';
+
+  if (type === 'income') {
+    document.getElementById('editIncomeFields').classList.remove('hidden');
+    document.getElementById('editExpenseFields').classList.add('hidden');
+    document.getElementById('editModalTitle').textContent = '✏️ Edit Income';
+    document.getElementById('editIncAccount').value = tx.account;
+    document.getElementById('editDonor').value = tx.donor || '';
+  } else {
+    document.getElementById('editIncomeFields').classList.add('hidden');
+    document.getElementById('editExpenseFields').classList.remove('hidden');
+    document.getElementById('editModalTitle').textContent = '✏️ Edit Expenditure';
+    document.getElementById('editExpAccount').value = tx.account;
+    document.getElementById('editExpCategory').value = tx.category || '';
+    document.getElementById('editVendor').value = tx.vendor || '';
+  }
+  document.getElementById('editModal').classList.add('open');
+}
+function closeModal() { document.getElementById('editModal').classList.remove('open'); }
+function saveEdit() {
+  const id = document.getElementById('editId').value;
+  const type = document.getElementById('editType').value;
+  const amount = parseFloat(document.getElementById('editAmount').value);
+  if (!amount || amount <= 0) { notify('Invalid amount', true); return; }
+  const idx = data[type].findIndex(t => t.id === id);
+  if (idx === -1) return;
+
+  data[type][idx].amount = amount;
+  data[type][idx].desc = document.getElementById('editDesc').value.trim();
+  data[type][idx].date = document.getElementById('editDate').value;
+  data[type][idx].ref = document.getElementById('editRef').value.trim();
+
+  if (type === 'income') {
+    data[type][idx].account = document.getElementById('editIncAccount').value;
+    data[type][idx].donor = document.getElementById('editDonor').value.trim();
+  } else {
+    data[type][idx].account = document.getElementById('editExpAccount').value;
+    data[type][idx].category = document.getElementById('editExpCategory').value;
+    data[type][idx].vendor = document.getElementById('editVendor').value.trim();
+  }
+  saveData();
+  updateSummary();
+  renderIncome(); renderExpense(); renderLedger();
+  closeModal();
+  notify('✅ Changes saved!');
+}
+
+// ============ NOTIFICATION ============
+function notify(msg, isError) {
+  const n = document.getElementById('notif');
+  n.textContent = msg;
+  n.style.background = isError ? 'var(--red)' : 'var(--green)';
+  n.style.display = 'block';
+  n.style.animation = 'none';
+  void n.offsetWidth;
+  n.style.animation = 'fadeInOut 2.5s forwards';
+  setTimeout(() => { n.style.display = 'none'; }, 2600);
+}
+
+// ============ PDF EXPORT ============
+function getFilteredData() {
+  const from = document.getElementById('stmtFrom').value;
+  const to = document.getElementById('stmtTo').value;
+  let inc = [...data.income];
+  let exp = [...data.expense];
+  if (from) { inc = inc.filter(t => t.date >= from); exp = exp.filter(t => t.date >= from); }
+  if (to) { inc = inc.filter(t => t.date <= to); exp = exp.filter(t => t.date <= to); }
+  return { inc, exp };
+}
+
+// ============ ACCOUNT MULTI-SELECT ============
+const ACC_LIST = ['UBL Joint Account','General Fund Cash (Amir Bhatti)','Bank Account (Hafiz Asif)','Other'];
+let selectedAccounts = new Set(['__all__']); // default: all
+
+function toggleAccCheck(labelEl, acc) {
+  if (acc === '__all__') {
+    // Toggle All
+    if (selectedAccounts.has('__all__')) {
+      // deselect all
+      selectedAccounts.clear();
+    } else {
+      selectedAccounts.clear();
+      selectedAccounts.add('__all__');
+      ACC_LIST.forEach(a => selectedAccounts.delete(a));
+    }
+  } else {
+    // Remove __all__ if individual selected
+    selectedAccounts.delete('__all__');
+    if (selectedAccounts.has(acc)) {
+      selectedAccounts.delete(acc);
+    } else {
+      selectedAccounts.add(acc);
+    }
+    // If all 4 individual selected, switch back to __all__
+    if (ACC_LIST.every(a => selectedAccounts.has(a))) {
+      selectedAccounts.clear();
+      selectedAccounts.add('__all__');
+    }
+  }
+  updateAccCheckUI();
+}
+
+function updateAccCheckUI() {
+  const isAll = selectedAccounts.has('__all__');
+  // Update All label
+  const allLabel = document.querySelector('[onclick="toggleAccCheck(this,\'__all__\')"]');
+  const allBox = document.getElementById('chk__all__');
+  if (isAll) { allLabel.classList.add('selected'); allBox.textContent='✓'; }
+  else { allLabel.classList.remove('selected'); allBox.textContent=''; }
+
+  ACC_LIST.forEach(acc => {
+    const safeId = 'chk' + acc;
+    const box = document.getElementById(safeId);
+    const lbl = document.querySelector(`[onclick="toggleAccCheck(this,'${acc.replace(/'/g,"\\'")}')"]`);
+    if (!box || !lbl) return;
+    const sel = isAll || selectedAccounts.has(acc);
+    if (selectedAccounts.has(acc)) { lbl.classList.add('selected'); box.textContent='✓'; }
+    else { lbl.classList.remove('selected'); box.textContent=''; }
+  });
+
+  // Hint text
+  const hint = document.getElementById('accSelectionHint');
+  if (isAll) {
+    hint.textContent = '✅ All Accounts selected';
+  } else if (selectedAccounts.size === 0) {
+    hint.textContent = '⚠️ Koi account select nahi — please select at least one';
+    hint.style.color = '#c0392b';
+    return;
+  } else {
+    const names = [...selectedAccounts].map(a => a.split(' ')[0]);
+    hint.textContent = `✅ ${selectedAccounts.size} account(s) selected`;
+    hint.style.color = 'var(--muted)';
+  }
+  hint.style.color = 'var(--muted)';
+}
+
+// Init: mark All as selected
+document.addEventListener('DOMContentLoaded', () => {
+  const allLabel = document.querySelector('[onclick="toggleAccCheck(this,\'__all__\')"]');
+  if (allLabel) { allLabel.classList.add('selected'); }
+  const allBox = document.getElementById('chk__all__');
+  if (allBox) allBox.textContent = '✓';
+});
+
+function getSelectedAccountsList() {
+  if (selectedAccounts.has('__all__') || selectedAccounts.size === 0) return ['__all__'];
+  return [...selectedAccounts];
+}
+
+// ============ PDF HELPER: generate one account's pages ============
+function generateAccountPages(doc, accountFilter, allInc, allExp, from, to, addNewPage) {
+  const isAll = accountFilter === '__all__';
+  const inc = isAll ? allInc : allInc.filter(t => t.account === accountFilter);
+  const exp = isAll ? allExp : allExp.filter(t => t.account === accountFilter);
+  const totalInc = inc.reduce((s,t) => s+Number(t.amount),0);
+  const totalExp = exp.reduce((s,t) => s+Number(t.amount),0);
+  const bal = totalInc - totalExp;
+  const W = 210;
+  let y = 0;
+  const todayStr = new Date().toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'});
+  const todayFull = new Date().toLocaleDateString('en-GB', {weekday:'long', day:'2-digit', month:'long', year:'numeric'});
+  const accLabel = isAll ? 'All Accounts (Combined)' : accountFilter;
+
+  if (addNewPage) { doc.addPage(); }
+
+  // Header BG
+  doc.setFillColor(15, 69, 38);
+  doc.rect(0, 0, W, 57, 'F');
+  doc.setFillColor(200, 150, 12);
+  doc.rect(0, 57, W, 2, 'F');
+
+  doc.setTextColor(200, 150, 12);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(10);
+  doc.text('\u0628\u0646\u06A9 \u0633\u0679\u06CC\u0679\u0645\u0646\u0679 \u0641\u0646\u0688 \u0632\u06CC\u0631 \u062A\u0639\u0645\u06CC\u0631', W/2, 11, {align:'center'});
+
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(16);
+  doc.setFont('helvetica','bold');
+  doc.text('BANK STATEMENT - FUND UNDER CONSTRUCTION', W/2, 22, {align:'center'});
+
+  doc.setFontSize(10);
+  doc.setTextColor(200, 150, 12);
+  doc.text('\u0628\u0644\u0627\u0644 \u0645\u0633\u062C\u062F \u0688\u06BE\u0648\u06A9 \u067E\u06CC\u0631\u0627\u06BA \u062F\u0627\u062F \u062F\u0631\u06A9\u0627\u0644\u06CC \u0634\u06CC\u0631 \u0634\u0627\u06C1\u06CC', W/2, 32, {align:'center'});
+
+  doc.setFontSize(8);
+  doc.setTextColor(180,220,195);
+  doc.text('Bilal Masjid - Dhok Pirandad - Dargali Sher Shahi', W/2, 41, {align:'center'});
+
+  doc.setFontSize(7.5);
+  doc.setTextColor(255,220,100);
+  doc.text('Statement: ' + accLabel, W/2, 47, {align:'center'});
+
+  doc.setFontSize(7);
+  doc.setTextColor(200,150,12);
+  doc.text('Balance as of: ' + todayFull, W/2, 53, {align:'center'});
+
+  y = 62;
+
+  doc.setTextColor(80,80,80);
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(8);
+  const period = (from || to) ? `Period: ${from ? fmtDate(from) : 'Beginning'} — ${to ? fmtDate(to) : 'Present'}` : 'All Transactions (Inception to Date)';
+  doc.text(period, 14, y);
+  doc.text(`Generated: ${todayStr}`, W-14, y, {align:'right'});
+  y += 5;
+  doc.setFontSize(7);
+  doc.setTextColor(60,100,80);
+  doc.setFont('helvetica','bold');
+  doc.text('Account: ' + accLabel, 14, y);
+  y += 3;
+
+  doc.setFontSize(7);
+  doc.setTextColor(120,120,120);
+  doc.setFont('helvetica','normal');
+  doc.text(`Statement Date: ${todayFull}`, 14, y);
+  y += 8;
+
+  // Summary boxes
+  const boxes = [
+    { label:'TOTAL INCOME', val: totalInc, color:[26,107,60] },
+    { label:'TOTAL EXPENDITURE', val: totalExp, color:[192,57,43] },
+    { label: 'BALANCE AS OF\n' + todayStr, val: bal, color:[200,150,12] }
+  ];
+  const bw = (W - 28 - 8) / 3;
+  boxes.forEach((b, i) => {
+    const bx = 14 + i*(bw+4);
+    doc.setFillColor(...b.color);
+    doc.roundedRect(bx, y, bw, 20, 2, 2, 'F');
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(6);
+    doc.setFont('helvetica','bold');
+    const labelLines = b.label.split('\n');
+    labelLines.forEach((line, li) => doc.text(line, bx + bw/2, y+5+(li*4), {align:'center'}));
+    doc.setFontSize(11);
+    doc.text('Rs ' + Number(b.val).toLocaleString(), bx + bw/2, y+16, {align:'center'});
+  });
+  y += 28;
+
+  // INCOME TABLE
+  if (inc.length) {
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(10);
+    doc.setTextColor(15,69,38);
+    doc.text('INCOME DETAILS', 14, y);
+    y += 4;
+    const incRows = inc.sort((a,b)=>new Date(a.date)-new Date(b.date)).map((t,i) => [
+      i+1, fmtDate(t.date), t.account, t.donor||'-', t.desc||'-', t.ref||'-',
+      'Rs ' + Number(t.amount).toLocaleString()
+    ]);
+    doc.autoTable({
+      startY: y,
+      head: [['#','Date','Account Head','Donor Name','Description','Ref','Amount']],
+      body: incRows,
+      foot: [['','','','','','TOTAL','Rs ' + totalInc.toLocaleString()]],
+      styles: { fontSize: 7.5, font: 'helvetica', cellPadding: 2.5 },
+      headStyles: { fillColor:[15,69,38], textColor:255, fontStyle:'bold', fontSize:8 },
+      footStyles: { fillColor:[232,245,238], textColor:[15,69,38], fontStyle:'bold' },
+      alternateRowStyles: { fillColor:[248,252,250] },
+      columnStyles: {0:{cellWidth:8,halign:'center'},1:{cellWidth:22},2:{cellWidth:42},3:{cellWidth:28},4:{cellWidth:42},5:{cellWidth:18},6:{cellWidth:24,halign:'right',fontStyle:'bold'}},
+      margin: {left:14, right:14}, tableLineColor:[200,220,210], tableLineWidth:0.1
+    });
+    y = doc.lastAutoTable.finalY + 10;
+  }
+
+  // EXPENSE TABLE
+  if (exp.length) {
+    if (y > 230) { doc.addPage(); y = 20; }
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(10);
+    doc.setTextColor(192,57,43);
+    doc.text('EXPENDITURE DETAILS', 14, y);
+    y += 4;
+    const expRows = exp.sort((a,b)=>new Date(a.date)-new Date(b.date)).map((t,i) => [
+      i+1, fmtDate(t.date), t.account, t.category||'-', t.desc||'-', t.vendor||'-', t.ref||'-',
+      'Rs ' + Number(t.amount).toLocaleString()
+    ]);
+    doc.autoTable({
+      startY: y,
+      head: [['#','Date','Paid From','Category','Description','Paid To','Voucher','Amount']],
+      body: expRows,
+      foot: [['','','','','','','TOTAL','Rs ' + totalExp.toLocaleString()]],
+      styles: { fontSize: 7, font: 'helvetica', cellPadding: 2.5 },
+      headStyles: { fillColor:[192,57,43], textColor:255, fontStyle:'bold', fontSize:7.5 },
+      footStyles: { fillColor:[253,236,234], textColor:[192,57,43], fontStyle:'bold' },
+      alternateRowStyles: { fillColor:[255,250,250] },
+      columnStyles: {0:{cellWidth:7,halign:'center'},1:{cellWidth:20},2:{cellWidth:30},3:{cellWidth:28},4:{cellWidth:35},5:{cellWidth:22},6:{cellWidth:15},7:{cellWidth:22,halign:'right',fontStyle:'bold'}},
+      margin: {left:14, right:14}, tableLineColor:[220,200,200], tableLineWidth:0.1
+    });
+    y = doc.lastAutoTable.finalY + 10;
+  }
+
+  // COMBINED DATE-WISE LEDGER (only for All Accounts)
+  if (isAll && (inc.length || exp.length)) {
+    if (y > 200) { doc.addPage(); y = 20; }
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(10);
+    doc.setTextColor(15,69,38);
+    doc.text('COMBINED LEDGER — ALL ACCOUNTS (DATE-WISE)', 14, y);
+    y += 4;
+    const combined = [];
+    inc.forEach(t => combined.push({date:t.date,type:'Income',account:t.account,detail:t.donor?(t.donor+(t.desc?' / '+t.desc:'')):(t.desc||'-'),ref:t.ref||'-',credit:Number(t.amount),debit:0}));
+    exp.forEach(t => combined.push({date:t.date,type:'Expense',account:t.account,detail:(t.category||'')+(t.desc?' — '+t.desc:'')+(t.vendor?' ('+t.vendor+')':''),ref:t.ref||t.voucher||'-',debit:Number(t.amount),credit:0}));
+    combined.sort((a,b)=>new Date(a.date)-new Date(b.date));
+    let runBal=0;
+    const ledgerRows=combined.map((r,i)=>{
+      runBal+=r.credit-r.debit;
+      return [i+1,fmtDate(r.date),r.type,r.account,r.detail.substring(0,35),r.ref,
+        r.credit?'Rs '+r.credit.toLocaleString():'',
+        r.debit?'Rs '+r.debit.toLocaleString():'',
+        'Rs '+runBal.toLocaleString()];
+    });
+    const finalBal=runBal;
+    doc.autoTable({
+      startY:y,
+      head:[['#','Date','Type','Account','Details','Ref','Credit(+)','Debit(-)','Balance']],
+      body:ledgerRows,
+      styles:{fontSize:6.2,font:'helvetica',cellPadding:2},
+      headStyles:{fillColor:[15,69,38],textColor:255,fontStyle:'bold',fontSize:6.5},
+      alternateRowStyles:{fillColor:[248,252,250]},
+      didParseCell:function(data){
+        if(data.section==='body'&&data.column.index===2){data.cell.styles.textColor=data.cell.raw==='Income'?[26,107,60]:[192,57,43];data.cell.styles.fontStyle='bold';}
+        if(data.section==='body'&&data.column.index===6){data.cell.styles.textColor=[26,107,60];data.cell.styles.fontStyle='bold';}
+        if(data.section==='body'&&data.column.index===7){data.cell.styles.textColor=[192,57,43];data.cell.styles.fontStyle='bold';}
+        if(data.section==='body'&&data.column.index===8){data.cell.styles.fontStyle='bold';data.cell.styles.textColor=finalBal>=0?[15,69,38]:[192,57,43];}
+      },
+      columnStyles:{0:{cellWidth:7,halign:'center'},1:{cellWidth:20},2:{cellWidth:14},3:{cellWidth:30},4:{cellWidth:38},5:{cellWidth:14},6:{cellWidth:22,halign:'right'},7:{cellWidth:22,halign:'right'},8:{cellWidth:22,halign:'right',fontStyle:'bold'}},
+      foot:[['','','','','','TOTAL','Rs '+totalInc.toLocaleString(),'Rs '+totalExp.toLocaleString(),'Rs '+bal.toLocaleString()]],
+      footStyles:{fillColor:[232,245,238],textColor:[15,69,38],fontStyle:'bold',fontSize:7},
+      margin:{left:14,right:14},tableLineColor:[200,220,210],tableLineWidth:0.1
+    });
+    y = doc.lastAutoTable.finalY + 10;
+  }
+
+  // ACCOUNT BALANCE SUMMARY (only for All Accounts view)
+  if (isAll) {
+    if (y > 220) { doc.addPage(); y = 20; }
+    const accNames2 = ['UBL Joint Account','General Fund Cash (Amir Bhatti)','Bank Account (Hafiz Asif)','Other'];
+    const accInc3={}; const accExp3={};
+    accNames2.forEach(n=>{accInc3[n]=0;accExp3[n]=0;});
+    inc.forEach(t=>{if(accInc3[t.account]!==undefined)accInc3[t.account]+=Number(t.amount);else accInc3['Other']+=Number(t.amount);});
+    exp.forEach(t=>{if(accExp3[t.account]!==undefined)accExp3[t.account]+=Number(t.amount);else accExp3['Other']+=Number(t.amount);});
+
+    doc.setFillColor(15,69,38);
+    doc.roundedRect(14, y, W-28, 16, 3, 3, 'F');
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(12);
+    doc.setTextColor(200,150,12);
+    doc.text('ACCOUNT-WISE BREAKDOWN', 19, y+9);
+    doc.setFontSize(8);
+    doc.setTextColor(200,230,210);
+    doc.text('Balance as of: ' + todayStr, W-15, y+9, {align:'right'});
+    y += 20;
+
+    const cardW2 = W - 28;
+    const boxW2 = (cardW2 - 10) / 3;
+    accNames2.forEach((name) => {
+      const incV = accInc3[name]; const expV = accExp3[name]; const balV = incV - expV;
+      if (incV === 0 && expV === 0) return;
+      if (y > 248) { doc.addPage(); y = 20; }
+      doc.setFillColor(220,238,228);
+      doc.roundedRect(14, y+1, cardW2, 40, 3, 3, 'F');
+      doc.setFillColor(248,253,250);
+      doc.setDrawColor(26,107,60);
+      doc.setLineWidth(0.5);
+      doc.roundedRect(14, y, cardW2, 40, 3, 3, 'FD');
+      doc.setFillColor(26,107,60);
+      doc.roundedRect(14, y, 4, 40, 2, 2, 'F');
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(10);
+      doc.setTextColor(15,69,38);
+      doc.text(name, 22, y+9);
+      doc.setFillColor(232,245,238);
+      doc.roundedRect(W-14-38, y+3, 36, 7, 1.5, 1.5, 'F');
+      doc.setFont('helvetica','normal');
+      doc.setFontSize(6);
+      doc.setTextColor(60,120,80);
+      doc.text('as of ' + todayStr, W-14-19, y+7.5, {align:'center'});
+      const boxY3=y+14; const boxH3=22;
+      doc.setFillColor(26,107,60);
+      doc.roundedRect(18, boxY3, boxW2, boxH3, 2, 2, 'F');
+      doc.setTextColor(180,230,200);
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(6.5);
+      doc.text('TOTAL INCOME', 18+boxW2/2, boxY3+6.5, {align:'center'});
+      doc.setTextColor(255,255,255);
+      doc.setFontSize(11);
+      doc.text('Rs '+Number(incV).toLocaleString(), 18+boxW2/2, boxY3+16, {align:'center'});
+      const bx2=18+boxW2+5;
+      doc.setFillColor(180,40,30);
+      doc.roundedRect(bx2, boxY3, boxW2, boxH3, 2, 2, 'F');
+      doc.setTextColor(255,180,170);
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(6.5);
+      doc.text('EXPENDITURE', bx2+boxW2/2, boxY3+6.5, {align:'center'});
+      doc.setTextColor(255,255,255);
+      doc.setFontSize(11);
+      doc.text('Rs '+Number(expV).toLocaleString(), bx2+boxW2/2, boxY3+16, {align:'center'});
+      const bx3=18+(boxW2+5)*2;
+      const balColor=balV<0?[180,40,30]:[180,130,5];
+      doc.setFillColor(...balColor);
+      doc.roundedRect(bx3, boxY3, boxW2, boxH3, 2, 2, 'F');
+      doc.setTextColor(255,235,150);
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(6.5);
+      doc.text('NET BALANCE', bx3+boxW2/2, boxY3+6.5, {align:'center'});
+      doc.setTextColor(255,255,255);
+      doc.setFontSize(11);
+      doc.text('Rs '+Number(balV).toLocaleString(), bx3+boxW2/2, boxY3+16, {align:'center'});
+      y += 44;
+    });
+
+    // Grand Total Banner
+    if (y > 240) { doc.addPage(); y = 20; }
+    const gtW=cardW2; const gtH=38;
+    doc.setFillColor(8,40,20);
+    doc.roundedRect(14, y+3, gtW, gtH, 4, 4, 'F');
+    doc.setFillColor(15,69,38);
+    doc.roundedRect(14, y, gtW, gtH, 4, 4, 'F');
+    doc.setFillColor(200,150,12);
+    doc.roundedRect(14, y, gtW, 11, 4, 4, 'F');
+    doc.rect(14, y+7, gtW, 4, 'F');
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(10);
+    doc.setTextColor(15,69,38);
+    doc.text('GRAND TOTAL  —  '+todayStr, 14+gtW/2, y+7.5, {align:'center'});
+    const col=gtW/3;
+    doc.setDrawColor(255,255,255);
+    doc.setLineWidth(0.4);
+    doc.line(14+col, y+12, 14+col, y+gtH-3);
+    doc.line(14+col*2, y+12, 14+col*2, y+gtH-3);
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(7);
+    doc.setTextColor(150,220,170);
+    doc.text('TOTAL INCOME', 14+col*0.5, y+18, {align:'center'});
+    doc.setFontSize(12);
+    doc.setTextColor(255,255,255);
+    doc.text('Rs '+Number(totalInc).toLocaleString(), 14+col*0.5, y+29, {align:'center'});
+    doc.setFontSize(7);
+    doc.setTextColor(255,160,150);
+    doc.text('EXPENDITURE', 14+col*1.5, y+18, {align:'center'});
+    doc.setFontSize(12);
+    doc.setTextColor(255,200,195);
+    doc.text('Rs '+Number(totalExp).toLocaleString(), 14+col*1.5, y+29, {align:'center'});
+    doc.setFillColor(200,150,12);
+    doc.roundedRect(14+col*2+2, y+12, col-4, gtH-14, 2, 2, 'F');
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(7);
+    doc.setTextColor(15,69,38);
+    doc.text('NET BALANCE', 14+col*2.5, y+18, {align:'center'});
+    doc.setFontSize(13);
+    doc.text('Rs '+Number(bal).toLocaleString(), 14+col*2.5, y+30, {align:'center'});
+  }
+}
+
+function exportPDF() {
+  if (selectedAccounts.size === 0) {
+    notify('⚠️ Please select at least one account!', true); return;
+  }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const { inc: allInc, exp: allExp } = getFilteredData();
+  const from = document.getElementById('stmtFrom').value;
+  const to = document.getElementById('stmtTo').value;
+  const accList = getSelectedAccountsList(); // ['__all__'] or ['UBL...','Other',...]
+
+  accList.forEach((acc, idx) => {
+    generateAccountPages(doc, acc, allInc, allExp, from, to, idx > 0);
+  });
+
+  // Footer on all pages
+  const pages = doc.internal.getNumberOfPages();
+  const W = 210;
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    doc.setFillColor(240,245,242);
+    doc.rect(0, 285, W, 12, 'F');
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(7);
+    doc.setTextColor(120,150,130);
+    doc.text('Bilal Masjid Fund — Confidential Statement', 14, 291);
+    doc.text(`Page ${i} of ${pages}`, W-14, 291, {align:'right'});
+  }
+
+  const dateStr = new Date().toISOString().split('T')[0];
+  const accSuffix = accList.includes('__all__') ? 'All_Accounts' : accList.map(a=>a.split(' ')[0]).join('_');
+  doc.save(`Bilal_Masjid_Statement_${accSuffix}_${dateStr}.pdf`);
+  notify('✅ PDF exported successfully!');
+}
+
+// ============ JSON EXPORT / IMPORT ============
+function exportJSON() {
+  const blob = new Blob([JSON.stringify({...data, exportedAt: new Date().toISOString(), masjid:'Bilal Masjid Dargali'}, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `BilalMasjid_Backup_${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+  notify('✅ Backup exported! Save to Google Drive.');
+}
+
+function importJSON(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!imported.income || !imported.expense) throw new Error('Invalid format');
+      if (!confirm(`Import ${imported.income.length} income and ${imported.expense.length} expense records?\n\nThis will MERGE with existing data.`)) return;
+      // Merge (avoid duplicates by id)
+      const existingIncIds = new Set(data.income.map(t=>t.id));
+      const existingExpIds = new Set(data.expense.map(t=>t.id));
+      const newInc = imported.income.filter(t => !existingIncIds.has(t.id));
+      const newExp = imported.expense.filter(t => !existingExpIds.has(t.id));
+      data.income = [...data.income, ...newInc];
+      data.expense = [...data.expense, ...newExp];
+      saveData();
+      updateSummary();
+      renderIncome(); renderExpense(); renderLedger();
+      notify(`✅ Imported: ${newInc.length} income, ${newExp.length} expense records`);
+    } catch(err) {
+      notify('❌ Invalid backup file', true);
+    }
+  };
+  reader.readAsText(file);
+  evt.target.value = '';
+}
+
+// ============ CSV EXPORT ============
+function exportIncomeCSV() {
+  const rows = [['Date','Account','Donor','Description','Reference','Amount']];
+  data.income.forEach(t => rows.push([t.date, t.account, t.donor||'', t.desc||'', t.ref||'', t.amount]));
+  downloadCSV(rows, 'BilalMasjid_Income.csv');
+  notify('✅ Income CSV exported!');
+}
+function exportExpenseCSV() {
+  const rows = [['Date','Account','Category','Description','Vendor','Voucher','Amount']];
+  data.expense.forEach(t => rows.push([t.date, t.account, t.category||'', t.desc||'', t.vendor||'', t.ref||'', t.amount]));
+  downloadCSV(rows, 'BilalMasjid_Expense.csv');
+  notify('✅ Expense CSV exported!');
+}
+function downloadCSV(rows, filename) {
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+// ============ CLEAR DATA ============
+function clearAllData() {
+  if (!confirm('⚠️ Are you sure you want to delete ALL data?\n\nThis CANNOT be undone. Please export a backup first.')) return;
+  if (!confirm('FINAL CONFIRMATION: Delete all income and expenditure records?')) return;
+  data = { income: [], expense: [] };
+  saveData();
+  updateSummary();
+  renderIncome(); renderExpense(); renderLedger();
+  notify('All data cleared');
+}
+
+// ============ SEARCH ============
+function runSearch() {
+  const q = (document.getElementById('searchQuery').value || '').trim().toLowerCase();
+  const type = document.getElementById('searchType').value;
+  const acc = document.getElementById('searchAccount').value;
+  const from = document.getElementById('searchFrom').value;
+  const to = document.getElementById('searchTo').value;
+
+  let incResults = [], expResults = [];
+
+  if (type !== 'expense') {
+    incResults = data.income.filter(t => {
+      if (acc !== 'all' && t.account !== acc) return false;
+      if (from && t.date < from) return false;
+      if (to && t.date > to) return false;
+      if (!q) return true;
+      return [t.donor, t.desc, t.account, t.ref, String(t.amount)]
+        .filter(Boolean).some(v => v.toLowerCase().includes(q));
+    });
+  }
+
+  if (type !== 'income') {
+    expResults = data.expense.filter(t => {
+      if (acc !== 'all' && t.account !== acc) return false;
+      if (from && t.date < from) return false;
+      if (to && t.date > to) return false;
+      if (!q) return true;
+      return [t.category, t.desc, t.vendor, t.account, t.ref, String(t.amount)]
+        .filter(Boolean).some(v => v.toLowerCase().includes(q));
+    });
+  }
+
+  // Sort all results by date descending
+  const combined = [
+    ...incResults.map(t => ({...t, _type:'income'})),
+    ...expResults.map(t => ({...t, _type:'expense'}))
+  ].sort((a,b) => new Date(b.date) - new Date(a.date));
+
+  const totalInc = incResults.reduce((s,t) => s+Number(t.amount), 0);
+  const totalExp = expResults.reduce((s,t) => s+Number(t.amount), 0);
+  const net = totalInc - totalExp;
+
+  const summary = document.getElementById('searchSummary');
+  const resultsEl = document.getElementById('searchResults');
+
+  if (!q && acc === 'all' && !from && !to && type === 'all') {
+    summary.style.display = 'none';
+    resultsEl.innerHTML = `<div style="text-align:center;padding:40px 20px;color:var(--muted);font-weight:700;font-size:0.9rem;">⬆️ Upar search karein — name, amount, ya description likhein</div>`;
+    return;
+  }
+
+  summary.style.display = 'block';
+  document.getElementById('searchSummaryText').textContent =
+    `${combined.length} record(s) mila${combined.length !== 1 ? 'y' : ''} — "${q || 'All'}"`;
+  document.getElementById('searchTotalInc').textContent = 'Rs ' + totalInc.toLocaleString();
+  document.getElementById('searchTotalExp').textContent = 'Rs ' + totalExp.toLocaleString();
+  const netEl = document.getElementById('searchNet');
+  netEl.textContent = 'Rs ' + Math.abs(net).toLocaleString() + (net < 0 ? ' (Deficit)' : '');
+  netEl.style.color = net < 0 ? '#c0392b' : 'var(--green-dark)';
+
+  if (combined.length === 0) {
+    resultsEl.innerHTML = `<div style="text-align:center;padding:40px 20px;color:var(--muted);font-weight:700;">😕 Koi record nahi mila</div>`;
+    return;
+  }
+
+  resultsEl.innerHTML = combined.map(t => {
+    const isInc = t._type === 'income';
+    const highlight = q ? v => v ? v.replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi'), '<mark style="background:#fff176;border-radius:3px;padding:0 2px;">$1</mark>') : '' : v => v || '';
+    const mainLabel = isInc ? (t.donor || t.desc || 'Income') : (t.vendor || t.desc || t.category || 'Expense');
+    const subLabel = isInc ? (t.desc || t.account) : (t.category || t.account);
+    return `
+    <div style="background:var(--card);border-radius:14px;padding:13px 14px;margin-bottom:8px;box-shadow:var(--shadow);border-left:5px solid ${isInc ? 'var(--green)' : 'var(--red)'};">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:900;font-size:0.9rem;color:${isInc ? 'var(--green-dark)' : '#7b1a12'};">${highlight(mainLabel)}</div>
+          <div style="font-size:0.75rem;color:var(--muted);font-weight:700;margin-top:2px;">${highlight(subLabel)} · ${fmtDate(t.date)}</div>
+          <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;">
+            <span style="font-size:0.68rem;background:${isInc ? 'var(--green-light)' : 'var(--red-light)'};color:${isInc ? 'var(--green)' : 'var(--red)'};padding:2px 7px;border-radius:20px;font-weight:800;">${isInc ? '💰 Income' : '📤 Expense'}</span>
+            <span style="font-size:0.68rem;background:#f0f4f2;color:var(--muted);padding:2px 7px;border-radius:20px;font-weight:700;">${t.account}</span>
+            ${t.ref ? `<span style="font-size:0.68rem;background:var(--gold-light);color:var(--gold);padding:2px 7px;border-radius:20px;font-weight:700;">Ref: ${t.ref}</span>` : ''}
+          </div>
+        </div>
+        <div style="text-align:right;flex-shrink:0;">
+          <div style="font-size:1.05rem;font-weight:900;color:${isInc ? 'var(--green)' : 'var(--red)'};">${isInc ? '+' : '-'}Rs ${Number(t.amount).toLocaleString()}</div>
+          <button onclick="openEdit('${t._type}','${t.id}')" style="margin-top:6px;font-size:0.7rem;background:var(--border);border:none;border-radius:8px;padding:4px 10px;font-weight:800;cursor:pointer;color:var(--text);">✏️ Edit</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function clearSearch() {
+  document.getElementById('searchQuery').value = '';
+  document.getElementById('searchType').value = 'all';
+  document.getElementById('searchAccount').value = 'all';
+  document.getElementById('searchFrom').value = '';
+  document.getElementById('searchTo').value = '';
+  document.getElementById('searchSummary').style.display = 'none';
+  document.getElementById('searchResults').innerHTML =
+    `<div style="text-align:center;padding:40px 20px;color:var(--muted);font-weight:700;font-size:0.9rem;">⬆️ Upar search karein — name, amount, ya description likhein</div>`;
+}
+
+// ============ INIT ============
+loadData().then(() => {
+  document.getElementById("incDate").value = today();
+  document.getElementById("expDate").value = today();
+});
+
+// Init search placeholder
+clearSearch();
+
+// Init checkbox UI (All selected by default)
+(function initAccCheckboxes() {
+  const allLabel = document.querySelector('[onclick*="__all__"]');
+  if (allLabel) allLabel.classList.add('selected');
+  const allBox = document.getElementById('chk__all__');
+  if (allBox) allBox.textContent = '✓';
+})();
+
+// Close modal on bg click
+document.getElementById('editModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>
